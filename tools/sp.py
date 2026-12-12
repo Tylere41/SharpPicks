@@ -137,7 +137,7 @@ def tag_for(label, sport):
     return {'Top Moneylines': 'Moneyline', 'Primetime Games': 'Primetime', 'Top Games': 'Game Pick', 'Main Card Picks': 'Main Card'}.get(label, label)
 
 def key_of(it):
-    mk = (it.get('mk') or it.get('pick') or '').lower()
+    mk = re.sub(r'\s*\([a-z]{1,3}-?\d+\)', '', (it.get('mk') or it.get('pick') or '').lower())   # drop pick ids like (P-069)
     side = 'o' if 'over' in mk else 'u' if 'under' in mk else ''
     nums = ' '.join(re.findall(r'[+-]?\d+(?:\.\d+)?', mk))
     words = ' '.join(w for w in norm(mk) if w not in ('over', 'under', 'team', 'total', 'points', 'point', 'goals') and not re.match(r'^\d', w))
