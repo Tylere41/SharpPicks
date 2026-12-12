@@ -43,6 +43,24 @@ body{margin:0;background:transparent;color:var(--ink);font:16px/1.5 var(--body);
 footer a{color:var(--soft)}
 /* UFC: dark and ominous. Same arena photo, drained of color, with a blood-red spotlight from above */
 html[data-s=UFC] .bg{filter:grayscale(1) contrast(1.35) brightness(.42)}
+/* MLB lockout: chain-link fence over a dimmed, desaturated park */
+html[data-s=MLB].locked .bg{filter:grayscale(.85) brightness(.5) contrast(1.1)}
+html[data-s=MLB].locked .bg::after{content:"";position:absolute;inset:0;opacity:.28;
+  background:repeating-linear-gradient(45deg,transparent 0 13px,#c9ced6 13px 15px),repeating-linear-gradient(-45deg,transparent 0 13px,#c9ced6 13px 15px)}
+.lock{position:relative;margin:6px 0 18px;border-radius:18px;padding:22px 18px 18px;text-align:center;color:#eef1f5;isolation:isolate;overflow:hidden;
+  background:linear-gradient(180deg,rgba(20,24,32,.92),rgba(12,14,20,.96));box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08)}
+.lock::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;z-index:-1;
+  background:repeating-linear-gradient(-45deg,#f5c451 0 12px,#14161c 12px 24px)}
+.lock::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;z-index:-1;
+  background:repeating-linear-gradient(-45deg,#f5c451 0 12px,#14161c 12px 24px)}
+.lock svg{width:64px;height:76px;margin:6px auto 4px;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+.lock .stampx{display:inline-block;margin:6px 0 10px;padding:6px 14px;border:3px solid #ff5a5f;color:#ff5a5f;border-radius:8px;transform:rotate(-4deg);
+  font:700 30px/1 var(--cond);letter-spacing:.08em}
+.lock .day{font:700 64px/1 var(--cond);color:#f5c451;font-variant-numeric:tabular-nums}
+.lock .dayl{color:var(--soft);font-size:15px;margin-top:2px}
+.lock .facts{margin:14px auto 0;max-width:46ch;text-align:left;color:#d6dbe4;font-size:15px;line-height:1.5}
+.lock .facts div{padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+.lock .facts b{color:#fff}
 html[data-s=UFC] .shade{background:
   radial-gradient(38% 30% at 50% 0%,rgba(200,16,32,.55),transparent 70%),
   radial-gradient(60% 45% at 50% 38%,rgba(120,0,10,.28),transparent 75%),
@@ -687,7 +705,8 @@ function homeView() {
   }
   h += '<section><h2>Sports</h2><div class="tiles">' + SPORTS.map((k) => {
     const ps = periods(k), p = ps[ps.length - 1], CUR = DATA.sports[k];
-    if (k === 'MLB' || !p) return '<button class="tile" data-go="' + k + '" style="--c:' + SP[k].acc + '"><div class="s">' + SP[k].full + '<span class="bdg up">' + esc((CUR.status && CUR.status[0]) || 'Off') + '</span></div><div class="l">' + esc(CUR.when || 'Offseason') + '</div><div class="m">Back next season</div></button>';
+    const lockedMLB = k === 'MLB' && CUR.status && CUR.status[0] === 'Locked';
+    if (k === 'MLB' || !p) return '<button class="tile" data-go="' + k + '" style="--c:' + SP[k].acc + '"><div class="s">' + SP[k].full + '<span class="bdg up">' + (lockedMLB ? '🔒 Locked out' : esc((CUR.status && CUR.status[0]) || 'Off')) + '</span></div><div class="l">' + (lockedMLB ? 'Day ' + Math.max(1, Math.round((dt(TODAY) - dt('2026-12-02')) / 864e5) + 1) + ' of the lockout' : esc(CUR.when || 'Offseason')) + '</div><div class="m">Back next season</div></button>';
     const s = pState(k, p);
     const pc = p.items.length;
     return '<button class="tile" data-go="' + k + '" style="--c:' + SP[k].acc + '"><div class="s">' + SP[k].full + '<span class="bdg ' + s.b + '">' + esc(s.t.split(' · ')[0]) + '</span></div><div class="l">' + esc(p.label) + (p.rel ? ' · ' + p.rel : '') + '</div><div class="m">' + (pc ? pc + ' pick' + (pc === 1 ? '' : 's') : 'Next: ' + esc(nice(CUR.next) || 'TBA')) + '</div></button>';
@@ -702,6 +721,16 @@ function homeView() {
 function sportView(k) {
   const CUR = DATA.sports[k], ps = periods(k);
   let h = '<div class="hero"><h1 style="color:' + SP[k].acc + '">' + SP[k].full + '</h1>' + unitsBar(k) + stamp() + '</div>';
+  if (k === 'MLB' && CUR.status && CUR.status[0] === 'Locked') {
+    h = '<div class="hero"><h1 style="color:' + SP[k].acc + '">' + SP[k].full + '</h1>' + stamp() + '</div>';
+    const t0 = dt('2026-12-02'), days = Math.max(1, Math.round((dt(TODAY) - t0) / 864e5) + 1);
+    return h + '<div class="lock"><svg viewBox="0 0 64 76" aria-hidden="true"><path d="M14 34V22a18 18 0 0 1 36 0v12" fill="none" stroke="#c9ced6" stroke-width="8" stroke-linecap="round"/><rect x="4" y="32" width="56" height="42" rx="9" fill="#f5c451"/><circle cx="32" cy="50" r="6" fill="#14161c"/><rect x="29" y="52" width="6" height="12" rx="3" fill="#14161c"/></svg>' +
+      '<div class="stampx">LOCKED OUT</div><div class="day num">' + days + '</div><div class="dayl">day' + (days === 1 ? '' : 's') + ' of the MLB lockout</div>' +
+      '<div class="facts"><div><b>What happened:</b> the labor deal expired at 11:59 PM ET on Dec 1 and the owners locked the players out, mainly over a salary cap.</div>' +
+      '<div><b>Frozen:</b> free agent signings, trades of 40-man roster players and team contact with players.</div>' +
+      '<div><b>At risk:</b> Opening Day, scheduled for March 24.</div>' +
+      '<div><b>Picks:</b> MLB picks come back the day the lockout ends and Spring Training games start.</div></div></div>';
+  }
   if (k === 'MLB' || !ps.length) {
     return h + '<div class="empty"><b>' + esc(CUR.when || 'Offseason') + '</b>' + esc((CUR.status && CUR.status[1]) || 'Picks return when the season starts.') + '</div>';
   }
@@ -848,6 +877,7 @@ function render() {
   if (k === 'RECORD') { document.documentElement.style.setProperty('--acc', SP[k].acc); document.documentElement.dataset.s = k; tabs(); $('main').innerHTML = recordView(); document.title = 'Record · Sharp Picks'; return; }
   document.documentElement.style.setProperty('--acc', SP[k].acc);
   document.documentElement.dataset.s = k;
+  document.documentElement.classList.toggle('locked', k === 'MLB' && !!(DATA.sports.MLB && DATA.sports.MLB.status && DATA.sports.MLB.status[0] === 'Locked'));
   tabs();
   $('main').innerHTML = k === 'HOME' ? homeView() : sportView(k);
   document.title = k === 'HOME' ? 'Sharp Picks' : SP[k].full + ' picks · Sharp Picks';
