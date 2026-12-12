@@ -774,6 +774,7 @@ function sportView(k) {
       keep = (x) => (w === 'all' || nflWin(x) === w) && (gm === 'all' || x.gm === gm) && (bt === 'all' || typeOf.get(x) === bt);
       groups.forEach((g) => { g.items = g.c.items.filter(keep); });
     } else groups.forEach((g) => { g.items = g.c.items; });
+    groups.forEach((g) => { g.items = g.items.slice().sort((a, b) => (Number(b.conf) || 0) - (Number(a.conf) || 0)); });   // highest confidence first
     const labels = byWin ? [] : [...new Set(groups.map((g) => g.c.label))];
     const cur = byWin ? 'all' : labels.includes(st.cat[k]) ? st.cat[k] : 'all';
     if (labels.length > 1) h += '<div class="chips" id="chips"><button type="button" data-c="all" aria-pressed="' + (cur === 'all') + '">All<i>' + p.items.length + '</i></button>' + labels.map((l) => { const c = groups.filter((g) => g.c.label === l).reduce((a, g) => a + g.c.items.length, 0); return '<button type="button" data-c="' + esc(l) + '" aria-pressed="' + (cur === l) + '">' + esc(shortCat(l)) + '<i>' + c + '</i></button>'; }).join('') + '</div>';
