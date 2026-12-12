@@ -48,7 +48,11 @@ def save(h, m, d):
 def clean_odds(o):
     o = o.strip().replace('−', '-').replace('–', '-')
     m = re.search(r'[+-]?\d+', o)
-    return (('+' if not o.startswith('-') and not o.startswith('+') else '') + m.group(0)) if m else o
+    if not m: return o
+    v = ('+' if not o.startswith('-') and not o.startswith('+') else '') + m.group(0)
+    bk = re.search(r'\b(DK|FD|HR)\b|(draftkings)|(fanduel)|(hard ?rock)', o, re.I)   # keep the book so the card can name it
+    if bk: v += ' ' + (bk.group(1).upper() if bk.group(1) else 'DK' if bk.group(2) else 'FD' if bk.group(3) else 'HR')
+    return v
 
 def parse(text):
     s = text.find('=== WEBSITE OUTPUT ==='); e = text.find('=== END ===')
