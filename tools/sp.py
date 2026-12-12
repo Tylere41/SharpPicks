@@ -187,6 +187,8 @@ def cmd_load(path):
     if sport == 'UFC': print('  fight times tagged:', tag_ufc_times(S))
     save(h, m, d)
     print(sport, status, meta.get('Slate'), [(c['label'], len(c['items'])) for c in cats])
+    try: cmd_odds()   # Tyler Dec 12: look up real prices the moment picks load, not just at 4:50 PM
+    except Exception as e: print('  odds lookup failed:', e)
 
 # ---------------- ESPN grading ----------------
 def curl(url):
@@ -712,7 +714,7 @@ def cmd_odds(dry=False):
         S = d['sports'].get(sport)
         if not S: continue
         need = [(c, it) for c in S.get('cats', []) if c['k'] == 'p' for it in c['items']
-                if not it.get('res') and not re.search(r'\d', str(it.get('odds') or '')) and prop_market(sport, c, it) and it.get('oddsTry', 0) < 2]
+                if not it.get('res') and not re.search(r'\d', str(it.get('odds') or '')) and prop_market(sport, c, it) and it.get('oddsTry', 0) < 3]
         if not need: continue
         try: evs = curl(f'https://api.the-odds-api.com/v4/sports/{osk}/events?apiKey={key}')   # this call is free
         except Exception as e: print(sport, 'events lookup failed:', e); continue
@@ -744,7 +746,7 @@ def cmd_odds(dry=False):
             except Exception: print('bad odds reply for', eid); continue
             books = {b['key']: b for b in data.get('bookmakers', [])} if isinstance(data, dict) else {}
             for c, it, mk in rows:
-                it['oddsTry'] = it.get('oddsTry', 0) + 1
+                if books: it['oddsTry'] = it.get('oddsTry', 0) + 1   # only count a try when the books had this game's markets up
                 got = match_price(books, mk, it); pr, tag = got[0], got[1]
                 if pr is None: continue
                 if len(got) == 3:   # the book's line moved: show today's real line and price, note what was posted
