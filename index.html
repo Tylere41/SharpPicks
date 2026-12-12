@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-ops-one@5/400.css">
 <style>
 /* Sportsbook at night. Navy slate surfaces, white odds pills, gold for the brand.
    The one loud thing: every pick sits on its home team's colors, with an original line drawing
@@ -157,6 +158,24 @@ h3{font:700 19px/1.2 var(--cond);margin:22px 0 10px;color:var(--soft);letter-spa
 .pk.ov::before,.pk.un::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.12;background-size:36px 24px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='24'%3E%3Cpath d='M7 17 L18 7 L29 17' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .pk.un::before{transform:scaleY(-1)}
+/* special games: Army-Navy */
+.pk.sp-an{--ink2:#f3e7c4;background:linear-gradient(115deg,#111309 0%,#20231a 48%,#0b2240 100%)}
+.pk.sp-an::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.42;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='160' viewBox='0 0 220 160'%3E%3Crect width='220' height='160' fill='%232b3020'/%3E%3Cpath d='M0 30 C30 5 70 20 80 45 S60 90 20 80 S-10 55 0 30Z' fill='%234b5320'/%3E%3Cpath d='M120 0 C160 10 200 0 220 25 L220 60 C190 70 150 55 130 40 S95 10 120 0Z' fill='%235e5236'/%3E%3Cpath d='M60 100 C95 85 140 95 150 120 S120 160 80 155 S35 125 60 100Z' fill='%231a1c12'/%3E%3Cpath d='M150 70 C175 60 205 80 200 105 S165 130 150 115 S130 80 150 70Z' fill='%234b5320'/%3E%3Cpath d='M0 120 C20 110 40 130 35 150 L0 160Z' fill='%235e5236'/%3E%3Cpath d='M90 50 C105 45 118 55 112 68 S92 78 86 66 S80 54 90 50Z' fill='%231a1c12'/%3E%3Cpath d='M180 140 C195 130 215 140 220 150 L220 160 L175 160Z' fill='%231a1c12'/%3E%3C/svg%3E") 0 0/220px 160px}
+.pk.sp-an::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#b8912a,#f1d77a 50%,#b8912a)}
+.pk.sp-an .ph{display:none}
+.pk.sp-an .badge{background:radial-gradient(circle at 50% 40%,#f1d77a,#b8912a) !important;color:#14150e;box-shadow:inset 0 0 0 2px #14150e,0 0 0 2px #b8912a}
+.pk.sp-an .badge b{color:#14150e;font:400 30px/1 'Black Ops One',var(--cond)}.pk.sp-an .badge small{font:400 10px/1.1 'Black Ops One',var(--cond);letter-spacing:.08em}
+.pk.sp-an .l1{font-family:'Black Ops One',var(--cond);letter-spacing:.08em;color:#e9c96a;text-transform:uppercase}
+.pk.sp-an .l2{font-family:'Black Ops One',var(--cond);letter-spacing:.03em}
+.pk.sp-an .meter i,.pk.sp-an .conf .tr i{background:#d4af37}
+.spx{position:relative;overflow:hidden;border-radius:18px;margin:4px 0 16px;padding:16px 16px 14px;color:#f3e7c4;isolation:isolate;
+  background:linear-gradient(115deg,#111309 0%,#20231a 50%,#0b2240 100%);box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 0 0 1px rgba(212,175,55,.45)}
+.spx::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.45;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='160' viewBox='0 0 220 160'%3E%3Crect width='220' height='160' fill='%232b3020'/%3E%3Cpath d='M0 30 C30 5 70 20 80 45 S60 90 20 80 S-10 55 0 30Z' fill='%234b5320'/%3E%3Cpath d='M120 0 C160 10 200 0 220 25 L220 60 C190 70 150 55 130 40 S95 10 120 0Z' fill='%235e5236'/%3E%3Cpath d='M60 100 C95 85 140 95 150 120 S120 160 80 155 S35 125 60 100Z' fill='%231a1c12'/%3E%3Cpath d='M150 70 C175 60 205 80 200 105 S165 130 150 115 S130 80 150 70Z' fill='%234b5320'/%3E%3Cpath d='M0 120 C20 110 40 130 35 150 L0 160Z' fill='%235e5236'/%3E%3Cpath d='M90 50 C105 45 118 55 112 68 S92 78 86 66 S80 54 90 50Z' fill='%231a1c12'/%3E%3Cpath d='M180 140 C195 130 215 140 220 150 L220 160 L175 160Z' fill='%231a1c12'/%3E%3C/svg%3E") 0 0/220px 160px}
+.spx .k{font:400 13px/1 'Black Ops One',var(--cond);letter-spacing:.22em;color:#d4af37;text-transform:uppercase}
+.spx h3{margin:6px 0 4px;font:400 clamp(30px,9vw,44px)/1 'Black Ops One',var(--cond);letter-spacing:.04em}
+.spx h3 i{font-style:normal;color:#d4af37;margin:0 .25em}
+.spx p{margin:0;color:#d9cfae;font-size:15px}
+.spx .stars{position:absolute;right:14px;top:12px;color:#d4af37;letter-spacing:4px;font-size:14px;opacity:.9}
 .pk summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px 14px 10px;position:relative}
 .pk summary::-webkit-details-marker{display:none}
 .badge{width:62px;height:62px;border-radius:14px;display:grid;place-items:center;text-align:center;position:relative;overflow:hidden;
@@ -1366,12 +1385,23 @@ function confRow(c) {
   const n = Number(c) || 0;
   return '<div class="conf"><span>Confidence</span><div class="tr"><i style="width:' + Math.max(4, Math.min(100, n)) + '%"></i></div><b class="num">' + n + '</b><span>' + tier(n) + '</span></div>';
 }
+const SPECIALS = [
+  { id: 'an', sport: 'CFB', test: (t) => /\barmy\b/i.test(t) && /\bnavy\b/i.test(t), kicker: "America's Game", title: ['ARMY', 'NAVY'], badge: ['★', 'A · N'],
+    info: 'Navy at Army · Sat, Dec 12 · 3:00 PM ET · MetLife Stadium · CBS' },
+];
+function specialOf(k, x) { const t = [x.match, x.team, x.name, x.gm, x.pick].filter(Boolean).join(' '); return SPECIALS.find((s) => s.sport === k && s.test(t)) || null; }
+function specialBanner(sp, n) {
+  return '<div class="spx sp-' + sp.id + '"><span class="stars" aria-hidden="true">★ ★ ★</span><div class="k">' + esc(sp.kicker) + '</div><h3>' + esc(sp.title[0]) + '<i aria-hidden="true">★</i>' + esc(sp.title[1]) + '</h3><p>' + esc(sp.info) + (n ? ' · ' + n + ' pick' + (n === 1 ? '' : 's') : '') + '</p></div>';
+}
 function card(k, cat, x, withSport) {
   const isGame = !!x.match;
   const th = theme(k, x, cat);
+  const sp = specialOf(k, x);
+  if (sp) { th.cls = 'sp-' + sp.id; th.badge = sp.badge; th.photo = null; }
   const n = Number(x.conf) || 0;
   const l1 = (k === 'UFC' ? [x.time, isGame ? x.match : x.name] : k === 'NFL' && x.kick ? [x.lean ? 'Early lean' : '', winShort(x), x.gm || (isGame ? x.match : x.team)] : (k === 'NBA' || k === 'NHL') && x.kick ? [x.tag === 'Daily Bet' ? 'Daily Bet' : '', timeOnly(x), x.gm] : [isGame ? (x.tag || shortCat(cat.label)) : shortCat(cat.label), isGame ? x.match : x.team, x.time]).filter(Boolean).join(' · ');
   const l2 = isGame ? x.pick : x.name;
+  const l1s = sp ? [sp.kicker, isGame ? x.match : x.team, x.time].filter(Boolean).join(' · ') : null;
   const l3 = isGame ? (x.proj ? 'Proj: ' + x.proj : '') : x.mk;
   const style = th.cls ? '' : ' style="--c1:' + th.c1 + ';--c2:' + th.c2 + ';--ink2:' + th.ink + '"';
   const photo = th.photo ? esc(th.photo.src) : '';
@@ -1395,7 +1425,7 @@ function card(k, cat, x, withSport) {
   return '<details class="pk ' + (th.cls || '') + ' ' + (x.res || '') + '"' + style + '>' +
     (photo ? '<div class="ph" style="background-image:url(\'' + photo + '\')"></div>' : '') + '<div class="sh"></div>' +
     '<summary>' + badge +
-      '<div class="mid"><div class="l1">' + (withSport ? '<span class="sp-tag">' + k + '</span>' : '') + esc(l1) + '</div><div class="l2">' + esc(l2) + '</div>' + (l3 ? '<div class="l3">' + esc(l3) + '</div>' : '') + '</div>' +
+      '<div class="mid"><div class="l1">' + (withSport ? '<span class="sp-tag">' + k + '</span>' : '') + esc(l1s || l1) + '</div><div class="l2">' + esc(l2) + '</div>' + (l3 ? '<div class="l3">' + esc(l3) + '</div>' : '') + '</div>' +
       '<div class="odds num">' + esc(oddsTxt) + '<small>' + esc(oddsSub) + '</small></div>' +
       (stampTxt ? '<div class="stamp">' + stampTxt + '</div>' : '') +
       '<div class="meter" aria-label="Confidence ' + n + ' of 100"><i style="width:' + Math.max(3, Math.min(100, n)) + '%"></i></div>' +
@@ -1475,6 +1505,7 @@ function homeView() {
     (n ? n + ' open pick' + (n === 1 ? '' : 's') + ' across ' + live.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : 'No open picks right now. The next slates are below.') + '</p>' + unitsBar('HOME') + stamp(true) + '</div>';
   if (!n) h += '<section><h2>Today\'s games</h2><div class="empty"><b>Nothing open yet</b>Picks appear here as soon as each sport posts.</div></section>';
   else {
+    SPECIALS.forEach((sp) => { const mine = picks.filter((q) => specialOf(q.k, q.x) === sp); if (mine.length) h += '<section>' + specialBanner(sp, mine.length) + mine.map((q) => card(q.k, q.c, q.x, true)).join('') + '</section>'; });
     const buckets = feedBuckets(picks);
     buckets.forEach((b) => {
       const priced = (q) => /\d/.test(String(q.x.odds || '')) ? 1 : 0;
@@ -1520,6 +1551,7 @@ function sportView(k) {
   } else {
     const groups = [];
     p.ents.forEach((e) => (e.S.cats || []).forEach((c) => { if (c.items.length) groups.push({ e, c }); }));
+    SPECIALS.forEach((sp) => { const n = p.items.filter((x) => specialOf(k, x) === sp).length; if (n) h += specialBanner(sp, n); });
     const byWin = k === 'NFL' && p.items.some((x) => x.kick);
     let keep = () => true;
     if (byWin) {
