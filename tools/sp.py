@@ -18,12 +18,12 @@ import json, re, sys, os, shutil, subprocess, unicodedata, datetime, copy
 
 SITE = os.environ.get('SP_SITE', '/home/claude/sharp/site/index.html')
 PAT = re.compile(r'(<script id="picks-data" type="application/json">)(.*?)(</script>)', re.S)
-GAME_CATS = {'Top Moneylines', 'Primetime Games', 'Top Games', 'Main Card Picks', 'Prelim Picks', 'Early Prelim Picks', 'Top Parlay Favorites'}
+GAME_CATS = {'Top Moneylines', 'Primetime Games', 'Top Games', 'Main Card Picks', 'Prelim Picks', 'Early Prelim Picks', 'Every Game Sides', 'Top Parlay Favorites'}
 SLUG = {'Top Moneylines': 'ml', 'Primetime Games': 'prime', 'Top Games': 'games', 'Top 5 Over/Unders': 'ou', 'Top 3 Team Overs': 'tto',
         'Top 3 Team Unders': 'ttu', 'Top 3 Anytime Goal': 'goal', 'Top 3 Shots On Goal': 'sog', 'Top 3 Points O/U': 'pts',
         'Top 3 Point Unders': 'ptsu', 'Top 3 Goalie Saves': 'saves', 'Top 5 Points': 'pts', 'Top 3 Rebounds': 'reb',
         'Top 3 Assists': 'ast', 'Top 5 Anytime TD': 'td', 'Top 3 QB 2+ Pass TD': 'ptd', 'Top 3 QB INT': 'int',
-        'Main Card Picks': 'main', 'Prelim Picks': 'prelim', 'Early Prelim Picks': 'eprelim', 'Top 3 Method Of Win': 'method', 'Top 3 Round Totals': 'rounds', 'Top Parlay Favorites': 'parlay'}
+        'Main Card Picks': 'main', 'Every Game Sides': 'sides', 'Every Game Totals': 'ou', 'Prelim Picks': 'prelim', 'Early Prelim Picks': 'eprelim', 'Top 3 Method Of Win': 'method', 'Top 3 Round Totals': 'rounds', 'Top Parlay Favorites': 'parlay'}
 ESPN = {'NHL': 'hockey/nhl', 'NBA': 'basketball/nba', 'NFL': 'football/nfl', 'CFB': 'football/college-football', 'CBB': 'basketball/mens-college-basketball'}
 ALIAS = {'NJD': 'NJ', 'SJS': 'SJ', 'TBL': 'TB', 'LAK': 'LA', 'UTA': 'UTAH', 'WAS': 'WSH', 'GS': 'GSW', 'NO': 'NOP', 'NY': 'NYK', 'SA': 'SAS', 'PHO': 'PHX', 'UTAH': 'UTA'}
 
@@ -122,7 +122,8 @@ def parse(text):
         if re.match(r'^(best method bet|top \d+ props|top parlay favorites)\b.*:\s*(n/?a|none)\b', l, re.I): continue
         if '|' not in l and len(l) < 60 and not l.lower().startswith(('categories', 'player/team rows', 'rows:')):
             label = l.rstrip(':')
-            cur = {'v': SLUG.get(label, re.sub(r'\W+', '', label.lower())[:10]), 'label': label, 'k': 'g' if label in GAME_CATS else 'p', 'items': []}
+            base = re.sub(r'\s*\([^)]*\)\s*$', '', label)   # "Top Moneylines (also for spreads)" -> Top Moneylines
+            cur = {'v': SLUG.get(base, re.sub(r'\W+', '', label.lower())[:10]), 'label': label, 'k': 'g' if base in GAME_CATS else 'p', 'items': []}
             cats.append(cur); last = None
     cats = [c for c in cats if c['items']]
     for c in cats:   # early leans: shown on the site with what to watch, never graded or counted
@@ -134,10 +135,11 @@ def parse(text):
     return meta, cats
 
 def tag_for(label, sport):
+    label = re.sub(r'\s*\([^)]*\)\s*$', '', label)
     return {'Top Moneylines': 'Moneyline', 'Primetime Games': 'Primetime', 'Top Games': 'Game Pick', 'Main Card Picks': 'Main Card'}.get(label, label)
 
 def key_of(it):
-    mk = (it.get('mk') or it.get('pick') or '').lower()
+    mk = re.sub(r'\s*\([a-z]{1,3}-?\d+\)', '', (it.get('mk') or it.get('pick') or '').lower())   # drop pick ids like (P-069)
     side = 'o' if 'over' in mk else 'u' if 'under' in mk else ''
     nums = ' '.join(re.findall(r'[+-]?\d+(?:\.\d+)?', mk))
     words = ' '.join(w for w in norm(mk) if w not in ('over', 'under', 'team', 'total', 'points', 'point', 'goals') and not re.match(r'^\d', w))
@@ -177,7 +179,7 @@ def cmd_load(path):
         if c['k'] == 'p':
             c['items'] = [it for it in c['items'] if ' '.join(norm(it.get('team', ''))) + '|' + ' '.join(norm(it.get('mk', ''))) not in gkeys]
     order = {lab: i for i, lab in enumerate(['Top Moneylines', 'Primetime Games', 'Top Games', 'Main Card Picks', 'Prelim Picks', 'Early Prelim Picks'])}
-    cats = sorted([c for c in cats if c['items']], key=lambda c: 10 if 'lean' in c['label'].lower() else order.get(c['label'], 9))
+    cats = sorted([c for c in cats if c['items']], key=lambda c: 10 if 'lean' in c['label'].lower() else order.get(re.sub(r'\s*\([^)]*\)\s*$', '', c['label']), 9))
     status = meta.get('Status', 'Final')
     note = ('Posted ' + meta['Posted'] + '. ' if meta.get('Posted') else '') + ('' if changes.lower().startswith('none') or not changes else 'Changes: ' + changes)
     S.update(slate=meta.get('Slate', S.get('slate', '')), status=[status, note.strip()], next=meta.get('Next Update', S.get('next', '')), cats=cats)
