@@ -121,9 +121,8 @@ def parse(text):
             continue
         if re.match(r'^(best method bet|top \d+ props|top parlay favorites)\b.*:\s*(n/?a|none)\b', l, re.I): continue
         if '|' not in l and len(l) < 60 and not l.lower().startswith(('categories', 'player/team rows', 'rows:')):
-            label = l.rstrip(':')
-            base = re.sub(r'\s*\([^)]*\)\s*$', '', label)   # "Top Moneylines (also for spreads)" -> Top Moneylines
-            cur = {'v': SLUG.get(base, re.sub(r'\W+', '', label.lower())[:10]), 'label': label, 'k': 'g' if base in GAME_CATS else 'p', 'items': []}
+            label = re.sub(r'\s*\(.*?\)\s*$', '', l.rstrip(':'))
+            cur = {'v': SLUG.get(label, re.sub(r'\W+', '', label.lower())[:10]), 'label': label, 'k': 'g' if label in GAME_CATS else 'p', 'items': []}
             cats.append(cur); last = None
     cats = [c for c in cats if c['items']]
     for c in cats:   # early leans: shown on the site with what to watch, never graded or counted
@@ -135,11 +134,10 @@ def parse(text):
     return meta, cats
 
 def tag_for(label, sport):
-    label = re.sub(r'\s*\([^)]*\)\s*$', '', label)
     return {'Top Moneylines': 'Moneyline', 'Primetime Games': 'Primetime', 'Top Games': 'Game Pick', 'Main Card Picks': 'Main Card'}.get(label, label)
 
 def key_of(it):
-    mk = re.sub(r'\s*\([a-z]{1,3}-?\d+\)', '', (it.get('mk') or it.get('pick') or '').lower())   # drop pick ids like (P-069)
+    mk = (it.get('mk') or it.get('pick') or '').lower()
     side = 'o' if 'over' in mk else 'u' if 'under' in mk else ''
     nums = ' '.join(re.findall(r'[+-]?\d+(?:\.\d+)?', mk))
     words = ' '.join(w for w in norm(mk) if w not in ('over', 'under', 'team', 'total', 'points', 'point', 'goals') and not re.match(r'^\d', w))
@@ -163,9 +161,8 @@ def cmd_load(path):
             keep = []
             for it in old['items']:
                 if key_of(it) in newkeys or it.get('lean'): continue   # leans are replaced by each new post
-                nm = (it.get('name') or it.get('pick') or '').lower()
-                if pulled_txt and nm and nm in pulled_txt and not it.get('res'):
-                    print('  dropped (pulled):', it.get('name') or it.get('pick')); continue
+                if not it.get('res'):   # Tyler Dec 12: a new post fully replaces the open picks; only graded picks carry over
+                    continue
                 keep.append(it)
             if keep:
                 tgt = next((c for c in cats if c['label'] == old['label']), None)
@@ -173,13 +170,25 @@ def cmd_load(path):
                 else: cats.append({**{k: v for k, v in old.items() if k != 'items'}, 'items': keep})
     elif S['cats'] and any(not it.get('res') for c in S['cats'] for it in c['items']):
         print('WARNING: replacing a different slate that still has ungraded picks:', S.get('slate'))
+    # the same game pick listed in two game sections (e.g. Top Moneylines and Every Game Sides) counts once
+    seen = set()
+    for c in cats:
+        if c['k'] != 'g': continue
+        out = []
+        for it in c['items']:
+            k2 = ' '.join(norm(it.get('match', ''))) + '|' + ' '.join(norm(re.sub(r'\(spread\)', '', it.get('pick', ''), flags=re.I)))
+            if k2 in seen and not it.get('res'): continue
+            seen.add(k2); out.append(it)
+        c['items'] = out
+    cats = [c for c in cats if c['items']]
+    for c in cats: c['label'] = re.sub(r'\s*\(.*?\)\s*$', '', c['label'])   # "Top Moneylines (also for spreads)" -> "Top Moneylines"
     # the same bet listed as a game card and as a player/total row counts once (keep the game card)
     gkeys = {' '.join(norm(it.get('match', ''))) + '|' + ' '.join(norm(it.get('pick', ''))) for c in cats if c['k'] == 'g' for it in c['items']}
     for c in cats:
         if c['k'] == 'p':
             c['items'] = [it for it in c['items'] if ' '.join(norm(it.get('team', ''))) + '|' + ' '.join(norm(it.get('mk', ''))) not in gkeys]
     order = {lab: i for i, lab in enumerate(['Top Moneylines', 'Primetime Games', 'Top Games', 'Main Card Picks', 'Prelim Picks', 'Early Prelim Picks'])}
-    cats = sorted([c for c in cats if c['items']], key=lambda c: 10 if 'lean' in c['label'].lower() else order.get(re.sub(r'\s*\([^)]*\)\s*$', '', c['label']), 9))
+    cats = sorted([c for c in cats if c['items']], key=lambda c: 10 if 'lean' in c['label'].lower() else order.get(c['label'], 9))
     status = meta.get('Status', 'Final')
     note = ('Posted ' + meta['Posted'] + '. ' if meta.get('Posted') else '') + ('' if changes.lower().startswith('none') or not changes else 'Changes: ' + changes)
     S.update(slate=meta.get('Slate', S.get('slate', '')), status=[status, note.strip()], next=meta.get('Next Update', S.get('next', '')), cats=cats)
