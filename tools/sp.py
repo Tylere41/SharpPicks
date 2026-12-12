@@ -584,6 +584,31 @@ def nfl_roster(abbr):
         ROSTERS[abbr] = names
     return ROSTERS[abbr]
 
+ESPN_PATH = {'NBA': 'basketball/nba', 'NHL': 'hockey/nhl', 'NFL': 'football/nfl'}
+ESPN_AB = {'NBA': {'GS': 'GSW', 'NY': 'NYK', 'UTAH': 'UTA', 'WSH': 'WAS', 'SA': 'SAS', 'NO': 'NOP', 'PHO': 'PHX', 'BRK': 'BKN'},
+           'NHL': {'NJ': 'NJD', 'TB': 'TBL', 'LA': 'LAK', 'SJ': 'SJS', 'UTAH': 'UTA', 'WSH': 'WSH', 'MON': 'MTL'}}
+
+def roster(sport, abbr):
+    """Normalized player names on a team's current ESPN roster (cached)."""
+    key = sport + ':' + abbr
+    if key not in ROSTERS:
+        names = set()
+        try:
+            r = curl(f'https://site.api.espn.com/apis/site/v2/sports/{ESPN_PATH[sport]}/teams/{abbr.lower()}/roster')
+            for g in r.get('athletes', []):
+                for a in (g.get('items') or [g]): names.add(' '.join(norm(a.get('displayName', ''))))
+        except Exception: pass
+        ROSTERS[key] = names
+    return ROSTERS[key]
+
+def player_team(sport, gm, name):
+    """The team (site abbreviation) in game 'AAA @ BBB' whose roster has this player, or None."""
+    who = ' '.join(norm(name or ''))
+    if not who: return None
+    for ab in gm.split(' @ '):
+        if who in roster(sport, ab): return ESPN_AB.get(sport, {}).get(ab, ab)
+    return None
+
 def tag_kicks(S, year=None):
     """Attach kick (ISO UTC), gm ('BUF @ GB') and gid to every NFL item it can match. Returns count tagged."""
     year = year or now_et().year if now_et().month >= 3 else (year or now_et().year - 1)
@@ -646,7 +671,13 @@ def tag_day_kicks(sport, S):
             if len(pair) == 2:
                 ev = next((e for e in evs if any(team_hits(pair[0], t) for t in e['teams']) and any(team_hits(pair[1], t) for t in e['teams'])), None)
             if not ev: ev = find_event(evs, ' '.join(str(it.get(f) or '') for f in ('match', 'team', 'name')))
-            if ev and ev.get('date'): it['kick'], it['gm'], it['gid'] = ev['date'], ev['gm'], ev['id']; n += 1
+            if ev and ev.get('date'):
+                it['kick'], it['gm'], it['gid'] = ev['date'], ev['gm'], ev['id']; n += 1
+                # Tyler Dec 12: a player's team comes from the real roster, never from the matchup order
+                if c['k'] == 'p' and it.get('name') and not re.search(r'\s(@|at|vs)\s|-', it['name']) and not re.search(r'\bteam\b', (it.get('mk') or '') + ' ' + c.get('label', ''), re.I):
+                    tm = player_team(sport, ev['gm'], it['name'])
+                    if tm: it['team'] = tm
+                    else: print('  team not confirmed on either roster:', it['name'], ev['gm'])
     return n
 
 def cmd_kick():
