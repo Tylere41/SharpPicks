@@ -24,7 +24,7 @@ SLUG = {'Top Moneylines': 'ml', 'Primetime Games': 'prime', 'Top Games': 'games'
         'Top 3 Point Unders': 'ptsu', 'Top 3 Goalie Saves': 'saves', 'Top 5 Points': 'pts', 'Top 3 Rebounds': 'reb',
         'Top 3 Assists': 'ast', 'Top 5 Anytime TD': 'td', 'Top 3 QB 2+ Pass TD': 'ptd', 'Top 3 QB INT': 'int',
         'Main Card Picks': 'main', 'Top 3 Method Of Win': 'method', 'Top 3 Round Totals': 'rounds', 'Top Parlay Favorites': 'parlay'}
-ESPN = {'NHL': 'hockey/nhl', 'NBA': 'basketball/nba', 'NFL': 'football/nfl', 'CFB': 'football/college-football'}
+ESPN = {'NHL': 'hockey/nhl', 'NBA': 'basketball/nba', 'NFL': 'football/nfl', 'CFB': 'football/college-football', 'CBB': 'basketball/mens-college-basketball'}
 ALIAS = {'NJD': 'NJ', 'SJS': 'SJ', 'TBL': 'TB', 'LAK': 'LA', 'UTA': 'UTAH', 'WAS': 'WSH', 'GS': 'GSW', 'NO': 'NOP', 'NY': 'NYK', 'SA': 'SAS', 'PHO': 'PHX', 'UTAH': 'UTA'}
 
 def now_et():
@@ -148,6 +148,7 @@ def cmd_load(path):
     text = open(path).read()
     meta, cats = parse(text)
     sport = meta.get('Sport', '').upper().replace('NCAAF', 'CFB').replace('COLLEGE FOOTBALL', 'CFB')
+    sport = {'NCAAB': 'CBB', 'NCAAM': 'CBB', 'COLLEGE BASKETBALL': 'CBB', "MEN'S COLLEGE BASKETBALL": 'CBB', 'MENS COLLEGE BASKETBALL': 'CBB'}.get(sport, sport)
     h, m, d = load()
     if sport not in d['sports']: raise SystemExit('unknown sport ' + sport)
     S = d['sports'][sport]
@@ -182,7 +183,7 @@ def cmd_load(path):
     S.update(slate=meta.get('Slate', S.get('slate', '')), status=[status, note.strip()], next=meta.get('Next Update', S.get('next', '')), cats=cats)
     if meta.get('Slate'): S['when'] = meta['Slate']
     if sport == 'NFL': print('  kickoffs tagged:', tag_kicks(S))
-    if sport in ('NBA', 'NHL'): print('  start times tagged:', tag_day_kicks(sport, S))
+    if sport in ('NBA', 'NHL', 'CBB'): print('  start times tagged:', tag_day_kicks(sport, S))
     if sport == 'UFC': print('  fight times tagged:', tag_ufc_times(S))
     save(h, m, d)
     print(sport, status, meta.get('Slate'), [(c['label'], len(c['items'])) for c in cats])
@@ -197,7 +198,7 @@ def norm(s):
     return re.sub(r'[^a-z0-9 ]', ' ', s).split()
 
 def events(sport, date):
-    sb = curl(f'https://site.api.espn.com/apis/site/v2/sports/{ESPN[sport]}/scoreboard?dates={date}' + ('&groups=80&limit=300' if sport == 'CFB' else ''))
+    sb = curl(f'https://site.api.espn.com/apis/site/v2/sports/{ESPN[sport]}/scoreboard?dates={date}' + ('&groups=80&limit=300' if sport == 'CFB' else '&groups=50&limit=400' if sport == 'CBB' else ''))
     out = []
     for e in sb.get('events', []):
         c = e['competitions'][0]
@@ -301,7 +302,7 @@ def grade_item(sport, evs, it, cat):
             t = which_team(ev, it.get('name', '') + ' ' + mk) or which_team(ev, it.get('name', ''))
             side, ln = line_of(mk)
             if not t or side is None: return None, 'team total unclear'
-            unit = {'NHL': 'Goal', 'NBA': 'Point', 'NFL': 'Point', 'CFB': 'Point'}[sport]
+            unit = {'NHL': 'Goal', 'NBA': 'Point', 'NFL': 'Point', 'CFB': 'Point', 'CBB': 'Point'}[sport]
             return ou_res(side, ln, t['score']), f"{t['score']} {unit}{'' if t['score'] == 1 else 's'}"
         side, ln = line_of(mk)
         if side:
@@ -334,7 +335,7 @@ def grade_item(sport, evs, it, cat):
         if 'sog' in low or 'shot' in low: return ou_res(side, ln, shots), f"{int(shots or 0)} Shot{'' if shots == 1 else 's'}"
         if 'point' in low:
             p = (goals or 0) + (ast or 0); return ou_res(side, ln, p), f"{int(p)} Point{'' if p == 1 else 's'}"
-    if sport == 'NBA':
+    if sport in ('NBA', 'CBB'):
         for word, key, lab in (('rebound', 'rebounds', 'Reb'), ('assist', 'assists', 'Ast'), ('point', 'points', 'Pts'), ('three', 'threePointFieldGoalsMade-threePointFieldGoalsAttempted', '3PM')):
             if word in low:
                 v = g(key); return ou_res(side, ln, v), f'{int(v or 0)} {lab}'
@@ -494,7 +495,7 @@ def cmd_check(fix=True):
     """Schedule check (Tyler Dec 10): every open NBA/NHL pick's game must be on that slate date's real ESPN schedule,
     and every NFL pick must match a game of that week. Picks that fail are dropped (and printed). Run before every publish."""
     h, m, d = load(); bad = []
-    for sport in ('NBA', 'NHL', 'NFL'):
+    for sport in ('NBA', 'NHL', 'NFL', 'CBB'):
         S = d['sports'].get(sport)
         if not S or not S.get('cats'): continue
         if sport == 'NFL':
@@ -642,7 +643,7 @@ def cmd_kick():
     save(h, m, d); print('tagged', n, 'NFL picks with their game')
 
 # ---------------- real sportsbook prices for N/A props (The Odds API; key lives only in the private Tools bundle) ----------------
-ODDS_SPORT = {'NBA': 'basketball_nba', 'NHL': 'icehockey_nhl', 'NFL': 'americanfootball_nfl'}
+ODDS_SPORT = {'NBA': 'basketball_nba', 'NHL': 'icehockey_nhl', 'NFL': 'americanfootball_nfl', 'CBB': 'basketball_ncaab'}
 BOOKS = [('draftkings', 'DK'), ('fanduel', 'FD'), ('hardrockbet', 'HR')]
 
 def prop_market(sport, cat, it):
@@ -827,7 +828,7 @@ def cmd_status(out_path=None):
     late = {msg.split(':', 1)[0]: msg.split(': ', 1)[1] for _, msg in late_list(now, st, ignore_done=True)}
     hist = d.get('history', []); y = (now - datetime.timedelta(days=1)).strftime('%Y-%m-%d')
     sports = []
-    for k in ['NFL', 'CFB', 'NBA', 'NHL', 'UFC', 'MLB']:
+    for k in ['NFL', 'CFB', 'NBA', 'CBB', 'NHL', 'UFC', 'MLB']:
         S = d['sports'].get(k)
         if not S: continue
         stt = (S.get('status') or [''])[0]
